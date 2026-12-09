@@ -24,7 +24,7 @@
 .EXAMPLE
     .\build.ps1 -Target All
     .\build.ps1 -Target Exe
-    .\build.ps1 -Target Msi -Version 1.2.0
+    .\build.ps1 -Target Msi -Version 1.3.1
     .\build.ps1 -Target Clean
 #>
 
@@ -59,10 +59,10 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
             $Version = $Matches[1]
             if ($Version.Split('.').Length -eq 2) { $Version = "$Version.0" }
         } else {
-            $Version = "1.2.0"
+            $Version = "1.3.1"
         }
     } catch {
-        $Version = "1.2.0"
+        $Version = "1.3.1"
     }
 }
 $Version = $Version.TrimStart('v')

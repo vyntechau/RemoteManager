@@ -208,7 +208,7 @@ When built, release artifacts are generated into the `artifacts/` folder:
   - Full integration with Windows **Installed apps / Add or remove programs** (ARP)
   - Supports silent enterprise rollout:
     ```cmd
-    msiexec /i RemoteManager-v1.2.0-win-x64-Setup.msi /qn
+    msiexec /i RemoteManager-v1.3.1-win-x64-Setup.msi /qn
     ```
 - **`checksums.txt`**: SHA-256 integrity verification hashes for all built assets.
 
@@ -240,13 +240,13 @@ make clean
 Native Windows automation script:
 ```powershell
 # Build everything (Tests, Portable ZIP, MSI installer, and SHA-256 checksums)
-.\build.ps1 -Target All -Version 1.2.0
+.\build.ps1 -Target All -Version 1.3.1
 
 # Build single-file portable EXE & ZIP only
 .\build.ps1 -Target Exe
 
 # Build Windows Installer MSI only (auto-generates version from git tag or parameter)
-.\build.ps1 -Target Msi -Version 1.2.0
+.\build.ps1 -Target Msi -Version 1.3.1
 
 # Run automated unit test suite
 .\build.ps1 -Target Test

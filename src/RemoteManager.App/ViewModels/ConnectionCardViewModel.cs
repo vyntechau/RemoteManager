@@ -42,6 +42,9 @@ public partial class ConnectionCardViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(BookmarkIconColor))]
     private bool _isBookmarked;
 
+    [ObservableProperty]
+    private bool _isSelected;
+
     public int SortOrder
     {
         get => Model.SortOrder;

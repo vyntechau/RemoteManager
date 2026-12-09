@@ -26,13 +26,21 @@ public partial class ConnectionsView : UserControl
         }
     }
 
+    private void OnActionDropdownItemClick(object sender, RoutedEventArgs e)
+    {
+        if (ActionsDropdownButton != null)
+        {
+            ActionsDropdownButton.IsChecked = false;
+        }
+    }
+
     private void OnCardMenuClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button button)
         {
             // Find parent Border with ContextMenu
-            DependencyObject current = button;
-            while (current != null && current is not Border)
+            DependencyObject? current = button;
+            while (current != null && (current is not Border b || b.ContextMenu == null))
             {
                 current = VisualTreeHelper.GetParent(current);
             }
@@ -55,6 +63,16 @@ public partial class ConnectionsView : UserControl
 
     private void OnColumnHeaderClick(object sender, RoutedEventArgs e)
     {
+        if (e.OriginalSource is DependencyObject src)
+        {
+            DependencyObject? check = src;
+            while (check != null && check is not GridViewColumnHeader)
+            {
+                if (check is CheckBox) return;
+                check = VisualTreeHelper.GetParent(check);
+            }
+        }
+
         GridViewColumnHeader? header = e.OriginalSource as GridViewColumnHeader;
         if (header == null && e.OriginalSource is DependencyObject dep)
         {
@@ -82,13 +100,13 @@ public partial class ConnectionsView : UserControl
             int colIdx = gv.Columns.IndexOf(header.Column);
             columnKey = colIdx switch
             {
-                0 => "Bookmark",
-                1 => "Status",
-                2 => "Protocol",
-                3 => "DisplayName",
-                4 => "Endpoint",
-                5 => "Credential",
-                6 => "DisplayMode",
+                1 => "Bookmark",
+                2 => "Status",
+                3 => "Protocol",
+                4 => "DisplayName",
+                5 => "Endpoint",
+                6 => "Credential",
+                7 => "DisplayMode",
                 _ => null
             };
         }
@@ -107,7 +125,8 @@ public partial class ConnectionsView : UserControl
             };
         }
 
-        if (string.Equals(columnKey, "Actions", StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(columnKey, "Actions", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(columnKey, "Selection", StringComparison.OrdinalIgnoreCase)) return;
 
         if (!string.IsNullOrEmpty(columnKey) && DataContext is ConnectionsViewModel vm)
         {

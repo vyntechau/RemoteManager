@@ -4,7 +4,9 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:vm="clr-namespace:RemoteManager.App.ViewModels"
         xmlns:views="clr-namespace:RemoteManager.App.Views"
-        Title="RemoteManager" Height="820" Width="1320"
+        Title="RemoteManager" Height="768" Width="1366"
+        MinWidth="1366" MinHeight="768"
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/RemoteManager.App;component/Assets/vyntech-logo.png"
         Background="{DynamicResource ApplicationBackgroundBrush}">

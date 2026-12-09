@@ -750,6 +750,79 @@ public class ConnectionsViewModelTests : IDisposable
         Assert.Equal(SymbolRegular.ChevronUp16, _vm.NameSortIcon);
         Assert.Equal("Server Name ^", _vm.NameHeader);
     }
+
+    [Fact]
+    public async Task ConnectionsViewModel_GroupSelectionAndActions_WorkCorrectly()
+    {
+        await _db.InitializeAsync();
+
+        var c1 = new ConnectionItem { Name = "Node 1", Host = "10.0.0.1", Port = 22, Protocol = ProtocolType.SSH };
+        var c2 = new ConnectionItem { Name = "Node 2", Host = "10.0.0.2", Port = 3389, Protocol = ProtocolType.RDP };
+        var c3 = new ConnectionItem { Name = "Node 3", Host = "10.0.0.3", Port = 5900, Protocol = ProtocolType.VNC };
+
+        await _mainVm.SaveAndReloadConnectionAsync(c1);
+        await _mainVm.SaveAndReloadConnectionAsync(c2);
+        await _mainVm.SaveAndReloadConnectionAsync(c3);
+
+        Assert.False(_vm.HasSelection);
+        Assert.Equal(0, _vm.SelectedCount);
+        Assert.Equal("Actions", _vm.ActionsButtonText);
+        Assert.Equal(false, _vm.IsAllVisibleSelected);
+
+        // Select one item -> indeterminate IsAllVisibleSelected
+        _vm.FilteredCards[0].IsSelected = true;
+        Assert.True(_vm.HasSelection);
+        Assert.Equal(1, _vm.SelectedCount);
+        Assert.Equal("Actions (1)", _vm.ActionsButtonText);
+        Assert.Null(_vm.IsAllVisibleSelected);
+
+        // Select all visible
+        _vm.IsAllVisibleSelected = true;
+        Assert.Equal(3, _vm.SelectedCount);
+        Assert.Equal("Actions (3)", _vm.ActionsButtonText);
+        Assert.Equal(true, _vm.IsAllVisibleSelected);
+
+        // Clear selection
+        _vm.ClearSelection();
+        Assert.False(_vm.HasSelection);
+        Assert.Equal(0, _vm.SelectedCount);
+        Assert.Equal(false, _vm.IsAllVisibleSelected);
+
+        // Select 2 items and run BookmarkSelectedAsync
+        _vm.FilteredCards[0].IsSelected = true;
+        _vm.FilteredCards[1].IsSelected = true;
+        await _vm.BookmarkSelectedAsync();
+        Assert.Equal(2, _mainVm.Connections.Count(c => c.IsBookmarked));
+        Assert.Equal(2, _vm.SelectedCount); // selection preserved across bookmark sync
+
+        // ExportSelectedAsync passes selected IDs to RequestExportDialog
+        IEnumerable<Guid>? exportedIds = null;
+        _mainVm.RequestExportDialog = ids =>
+        {
+            exportedIds = ids;
+            return Task.FromResult(true);
+        };
+        await _vm.ExportSelectedAsync();
+        Assert.NotNull(exportedIds);
+        Assert.Equal(2, exportedIds!.Count());
+
+        // DeleteSelectedAsync asks confirmation modal; reject keeps items
+        bool confirmAsked = false;
+        _mainVm.RequestConfirmationAsync = (title, msg) =>
+        {
+            confirmAsked = true;
+            return Task.FromResult(false);
+        };
+        await _vm.DeleteSelectedAsync();
+        Assert.True(confirmAsked);
+        Assert.Equal(3, _mainVm.Connections.Count);
+
+        // Confirm deletes selected items and leaves remaining item
+        _mainVm.RequestConfirmationAsync = (title, msg) => Task.FromResult(true);
+        await _vm.DeleteSelectedAsync();
+        Assert.Single(_mainVm.Connections);
+        Assert.Equal(0, _vm.SelectedCount);
+    }
 }
 
 

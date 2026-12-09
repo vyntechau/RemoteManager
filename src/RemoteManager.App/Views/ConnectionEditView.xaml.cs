@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -75,7 +77,11 @@ public partial class ConnectionEditView : UserControl
 
             // Reset errors
             if (NameErrorText != null) NameErrorText.Visibility = Visibility.Collapsed;
-            if (HostErrorText != null) HostErrorText.Visibility = Visibility.Collapsed;
+            if (HostErrorText != null)
+            {
+                HostErrorText.Text = "Please enter a valid hostname or IP address.";
+                HostErrorText.Visibility = Visibility.Collapsed;
+            }
             if (PortErrorText != null) PortErrorText.Visibility = Visibility.Collapsed;
 
             if (existing != null)
@@ -171,6 +177,10 @@ public partial class ConnectionEditView : UserControl
         if (PreviewProtocolText != null)
         {
             PreviewProtocolText.Text = _selectedProtocol.ToString();
+        }
+        if (HostErrorText != null && HostErrorText.Visibility == Visibility.Visible)
+        {
+            UpdateHostValidationState(showIfInvalid: true);
         }
     }
 
@@ -274,9 +284,9 @@ public partial class ConnectionEditView : UserControl
         {
             if (NameErrorText != null) NameErrorText.Visibility = Visibility.Collapsed;
         }
-        if (HostInput != null && !string.IsNullOrWhiteSpace(HostInput.Text))
+        if (HostInput != null)
         {
-            if (HostErrorText != null) HostErrorText.Visibility = Visibility.Collapsed;
+            UpdateHostValidationState(showIfInvalid: HasImmediateHostSyntaxError(HostInput.Text));
         }
         if (PortInput != null && int.TryParse(PortInput.Text, out var p) && p is > 0 and <= 65535)
         {
@@ -284,6 +294,12 @@ public partial class ConnectionEditView : UserControl
         }
 
         UpdatePreview();
+    }
+
+    private void OnHostInputLostFocus(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized || HostInput == null || string.IsNullOrWhiteSpace(HostInput.Text)) return;
+        UpdateHostValidationState(showIfInvalid: true);
     }
 
     private void OnCredModeChanged(object sender, RoutedEventArgs e)
@@ -398,11 +414,17 @@ public partial class ConnectionEditView : UserControl
 
     private async void OnTestConnectivityClick(object sender, RoutedEventArgs e)
     {
-        var host = HostInput?.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(host))
+        if (!UpdateHostValidationState(showIfInvalid: true))
         {
-            if (HostErrorText != null) HostErrorText.Visibility = Visibility.Visible;
             return;
+        }
+
+        var host = HostInput!.Text.Trim();
+        if (_selectedProtocol == ProtocolType.Web &&
+            Uri.TryCreate(host, UriKind.Absolute, out var uri) &&
+            !string.IsNullOrWhiteSpace(uri.Host))
+        {
+            host = uri.Host;
         }
 
         if (!int.TryParse(PortInput?.Text, out var port) || port is <= 0 or > 65535)
@@ -463,7 +485,7 @@ public partial class ConnectionEditView : UserControl
         }
     }
 
-    private bool ValidateAndBuild(out ConnectionItem connection, out Credential? inlineCred)
+    internal bool ValidateAndBuild(out ConnectionItem connection, out Credential? inlineCred)
     {
         connection = new ConnectionItem();
         inlineCred = null;
@@ -475,9 +497,8 @@ public partial class ConnectionEditView : UserControl
             isValid = false;
         }
 
-        if (HostInput == null || string.IsNullOrWhiteSpace(HostInput.Text))
+        if (!UpdateHostValidationState(showIfInvalid: true))
         {
-            if (HostErrorText != null) HostErrorText.Visibility = Visibility.Visible;
             isValid = false;
         }
 
@@ -557,6 +578,129 @@ public partial class ConnectionEditView : UserControl
 
         ResultConnection = connection;
         ResultCredential = inlineCred;
+
+        return true;
+    }
+
+    private bool UpdateHostValidationState(bool showIfInvalid)
+    {
+        if (ValidateHostOrIp(HostInput?.Text, _selectedProtocol, out var hostErr))
+        {
+            if (HostErrorText != null) HostErrorText.Visibility = Visibility.Collapsed;
+            return true;
+        }
+
+        if (HostErrorText != null && (showIfInvalid || HostErrorText.Visibility == Visibility.Visible))
+        {
+            HostErrorText.Text = hostErr;
+            HostErrorText.Visibility = Visibility.Visible;
+        }
+
+        return false;
+    }
+
+    private static readonly Regex StrictIpv4Regex = new(
+        @"^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$",
+        RegexOptions.Compiled);
+
+    private static bool HasImmediateHostSyntaxError(string? rawHost)
+    {
+        if (string.IsNullOrWhiteSpace(rawHost)) return false;
+        var trimmed = rawHost.Trim();
+        return trimmed.Contains("..") || trimmed.Any(char.IsWhiteSpace);
+    }
+
+    /// <summary>
+    /// Validates a connection host input as an IPv4 address, IPv6 address, hostname, or HTTP/HTTPS URL (for Web protocol).
+    /// </summary>
+    internal static bool ValidateHostOrIp(string? rawHost, ProtocolType protocol, out string errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(rawHost))
+        {
+            errorMessage = "Please enter a hostname or IP address.";
+            return false;
+        }
+
+        var host = rawHost.Trim();
+
+        if (protocol == ProtocolType.Web &&
+            (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+             host.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!Uri.TryCreate(host, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+                string.IsNullOrWhiteSpace(uri.Host))
+            {
+                errorMessage = "Please enter a valid HTTP/HTTPS URL, hostname, or IP address.";
+                return false;
+            }
+
+            return IsValidIpOrHostname(uri.Host, out errorMessage);
+        }
+
+        return IsValidIpOrHostname(host, out errorMessage);
+    }
+
+    private static bool IsValidIpOrHostname(string host, out string errorMessage)
+    {
+        errorMessage = string.Empty;
+
+        if (host.Any(char.IsWhiteSpace))
+        {
+            errorMessage = "Host or IP address cannot contain spaces.";
+            return false;
+        }
+
+        if (host.Contains(':'))
+        {
+            var candidate = host.StartsWith('[') && host.EndsWith(']') && host.Length > 2
+                ? host[1..^1]
+                : host;
+
+            if (IPAddress.TryParse(candidate, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                return true;
+            }
+
+            errorMessage = "Invalid IPv6 address. Enter ports in the Port field.";
+            return false;
+        }
+
+        if (host.All(c => char.IsAsciiDigit(c) || c == '.'))
+        {
+            if (StrictIpv4Regex.IsMatch(host))
+            {
+                return true;
+            }
+
+            errorMessage = "Invalid IPv4 address. Use format x.x.x.x (0-255 per octet).";
+            return false;
+        }
+
+        if (host.Length > 253 || host.StartsWith('.') || host.EndsWith('.') || host.Contains(".."))
+        {
+            errorMessage = "Please enter a valid hostname or IP address.";
+            return false;
+        }
+
+        var labels = host.Split('.');
+        foreach (var label in labels)
+        {
+            if (label.Length is 0 or > 63 ||
+                !char.IsAsciiLetterOrDigit(label[0]) ||
+                !char.IsAsciiLetterOrDigit(label[^1]) ||
+                !label.All(c => char.IsAsciiLetterOrDigit(c) || c == '-'))
+            {
+                errorMessage = "Please enter a valid hostname or IP address.";
+                return false;
+            }
+        }
+
+        if (labels.Length > 1 && labels[^1].All(char.IsAsciiDigit))
+        {
+            errorMessage = "Please enter a valid hostname or IP address.";
+            return false;
+        }
 
         return true;
     }

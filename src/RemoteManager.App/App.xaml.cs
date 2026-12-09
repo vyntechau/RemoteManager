@@ -8,6 +8,14 @@ namespace RemoteManager.App;
 /// </summary>
 public partial class App : System.Windows.Application
 {
+    internal const double MinimumSupportedWidth = 1366;
+    internal const double MinimumSupportedHeight = 768;
+
+    internal static bool IsScreenResolutionSupported(double screenWidth, double screenHeight)
+    {
+        return screenWidth >= MinimumSupportedWidth && screenHeight >= MinimumSupportedHeight;
+    }
+
     protected override void OnStartup(System.Windows.StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -53,6 +61,19 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             logger.Warn("App", "Failed to apply system theme", ex);
+        }
+
+        var screenWidth = SystemParameters.PrimaryScreenWidth;
+        var screenHeight = SystemParameters.PrimaryScreenHeight;
+        if (!IsScreenResolutionSupported(screenWidth, screenHeight))
+        {
+            var msg = $"RemoteManager requires a minimum screen resolution of {MinimumSupportedWidth:0} x {MinimumSupportedHeight:0}.\n\n" +
+                      $"Detected resolution: {screenWidth:0} x {screenHeight:0}.\n\n" +
+                      "Please increase your display resolution or lower Windows display scaling, then try again.";
+            logger.Error("App", $"Startup blocked due to unsupported screen resolution: {screenWidth:0}x{screenHeight:0} (minimum {MinimumSupportedWidth:0}x{MinimumSupportedHeight:0}).");
+            MessageBox.Show(msg, "Unsupported Screen Resolution", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
         }
 
         try

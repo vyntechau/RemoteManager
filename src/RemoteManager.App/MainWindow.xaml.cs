@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToWorkArea();
+        SourceInitialized += (_, _) => FitToWorkArea();
 
         var db = new SqliteDatabaseService();
         var crypto = new DpapiEncryptionService();
@@ -60,6 +62,35 @@ public partial class MainWindow : Window
         {
             LogEngine.Instance.Info("App", "MainWindow closed.");
         };
+    }
+
+    internal void FitToWorkArea()
+    {
+        var workArea = SystemParameters.WorkArea;
+        if (workArea.Width <= 0 || workArea.Height <= 0)
+        {
+            return;
+        }
+
+        MinWidth = Math.Min(1366, workArea.Width);
+        MinHeight = Math.Min(768, workArea.Height);
+
+        if (WindowState == WindowState.Maximized)
+        {
+            return;
+        }
+
+        if (Width > workArea.Width)
+        {
+            Width = workArea.Width;
+        }
+        if (Height > workArea.Height)
+        {
+            Height = workArea.Height;
+        }
+
+        Left = workArea.Left + Math.Max(0, (workArea.Width - Width) / 2);
+        Top = workArea.Top + Math.Max(0, (workArea.Height - Height) / 2);
     }
 
 

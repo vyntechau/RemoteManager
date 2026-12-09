@@ -215,6 +215,51 @@ public partial class ConnectionsViewModel : ObservableObject
     [ObservableProperty]
     private bool _isPingingAll;
 
+    private bool _isBulkUpdatingSelection;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
+    [NotifyPropertyChangedFor(nameof(ActionsButtonText))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PingSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BookmarkSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ClearSelectionCommand))]
+    private int _selectedCount;
+
+    public bool HasSelection => SelectedCount > 0;
+    public string ActionsButtonText => HasSelection ? $"Actions ({SelectedCount})" : "Actions";
+
+    public bool? IsAllVisibleSelected
+    {
+        get
+        {
+            if (FilteredCards.Count == 0) return false;
+            int selectedVisible = FilteredCards.Count(c => c.IsSelected);
+            if (selectedVisible == 0) return false;
+            if (selectedVisible == FilteredCards.Count) return true;
+            return null;
+        }
+        set
+        {
+            bool selectAll = value ?? false;
+            _isBulkUpdatingSelection = true;
+            try
+            {
+                foreach (var card in FilteredCards)
+                {
+                    card.IsSelected = selectAll;
+                }
+            }
+            finally
+            {
+                _isBulkUpdatingSelection = false;
+            }
+            UpdateSelectionState();
+        }
+    }
+
     public List<string> SortOptions { get; } =
     [
         "Custom Order",
@@ -233,6 +278,7 @@ public partial class ConnectionsViewModel : ObservableObject
     public void SyncConnections(IEnumerable<ConnectionItem> connections, IEnumerable<Credential> credentials)
     {
         var credDict = credentials.ToDictionary(c => c.Id, c => c.Title);
+        var previouslySelectedIds = _allCards.Where(c => c.IsSelected).Select(c => c.Id).ToHashSet();
 
         _allCards.Clear();
         foreach (var conn in connections)
@@ -241,12 +287,19 @@ public partial class ConnectionsViewModel : ObservableObject
                 ? title
                 : "(None / Prompt)";
 
-            var card = new ConnectionCardViewModel(conn, credTitle);
+            var card = new ConnectionCardViewModel(conn, credTitle)
+            {
+                IsSelected = previouslySelectedIds.Contains(conn.Id)
+            };
             card.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(ConnectionCardViewModel.PingStatus))
                 {
                     UpdateMetrics();
+                }
+                else if (e.PropertyName == nameof(ConnectionCardViewModel.IsSelected) && !_isBulkUpdatingSelection)
+                {
+                    UpdateSelectionState();
                 }
             };
             _allCards.Add(card);
@@ -254,6 +307,13 @@ public partial class ConnectionsViewModel : ObservableObject
 
         UpdateMetrics();
         ApplyFilterAndSort();
+        UpdateSelectionState();
+    }
+
+    private void UpdateSelectionState()
+    {
+        SelectedCount = _allCards.Count(c => c.IsSelected);
+        OnPropertyChanged(nameof(IsAllVisibleSelected));
     }
 
     private void UpdateMetrics()
@@ -600,6 +660,7 @@ public partial class ConnectionsViewModel : ObservableObject
 
         FilteredCards = new ObservableCollection<ConnectionCardViewModel>(query);
         OnPropertyChanged(nameof(ActiveFilterSummary));
+        OnPropertyChanged(nameof(IsAllVisibleSelected));
     }
 
     [RelayCommand]
@@ -637,7 +698,11 @@ public partial class ConnectionsViewModel : ObservableObject
     [RelayCommand]
     public async Task PingAllAsync()
     {
-        var targets = _allCards.ToList();
+        await PingCardsAsync(_allCards.ToList());
+    }
+
+    private async Task PingCardsAsync(IReadOnlyList<ConnectionCardViewModel> targets)
+    {
         if (IsPingingAll || targets.Count == 0) return;
 
         IsPingingAll = true;
@@ -668,6 +733,73 @@ public partial class ConnectionsViewModel : ObservableObject
         {
             IsPingingAll = false;
         }
+    }
+
+    private List<ConnectionCardViewModel> GetSelectedCards() => _allCards.Where(c => c.IsSelected).ToList();
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public async Task ConnectSelectedAsync()
+    {
+        var selected = GetSelectedCards();
+        foreach (var card in selected)
+        {
+            await _mainViewModel.ConnectAsync(card.Model);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public async Task PingSelectedAsync()
+    {
+        var selected = GetSelectedCards();
+        await PingCardsAsync(selected);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public async Task BookmarkSelectedAsync()
+    {
+        var selected = GetSelectedCards();
+        if (selected.Count == 0) return;
+
+        bool targetBookmarkState = selected.Any(c => !c.IsBookmarked);
+        await _mainViewModel.SetBookmarkForConnectionsAsync(selected.Select(c => c.Model), targetBookmarkState);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public async Task ExportSelectedAsync()
+    {
+        var selectedIds = GetSelectedCards().Select(c => c.Id).ToList();
+        if (selectedIds.Count > 0)
+        {
+            await _mainViewModel.ExportDataAsync(selectedIds);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public async Task DeleteSelectedAsync()
+    {
+        var selectedModels = GetSelectedCards().Select(c => c.Model).ToList();
+        if (selectedModels.Count > 0)
+        {
+            await _mainViewModel.DeleteConnectionsAsync(selectedModels);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    public void ClearSelection()
+    {
+        _isBulkUpdatingSelection = true;
+        try
+        {
+            foreach (var card in _allCards)
+            {
+                card.IsSelected = false;
+            }
+        }
+        finally
+        {
+            _isBulkUpdatingSelection = false;
+        }
+        UpdateSelectionState();
     }
 
     internal static Func<System.Windows.Threading.Dispatcher?> DispatcherProvider { get; set; } = () => System.Windows.Application.Current?.Dispatcher;
@@ -779,6 +911,10 @@ public partial class ConnectionsViewModel : ObservableObject
         if (model != null)
         {
             await _mainViewModel.DeleteConnectionAsync(model);
+        }
+        else
+        {
+            LogEngine.Instance.Warn("UI", $"ConnectionsViewModel.DeleteConnectionAsync called with null or invalid parameter: '{parameter}'.");
         }
     }
 

@@ -182,7 +182,8 @@
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Host / IP Address *" FontWeight="Medium" Foreground="White" Margin="0,0,0,6"/>
                                     <ui:TextBox x:Name="HostInput" PlaceholderText="e.g. 192.168.1.100 or server.corp.local"
-                                                TextChanged="OnFormInputChanged"/>
+                                                TextChanged="OnFormInputChanged"
+                                                LostFocus="OnHostInputLostFocus"/>
                                     <TextBlock x:Name="HostErrorText" Text="Please enter a valid hostname or IP address."
                                                FontSize="11" Foreground="#E81123" Margin="2,4,0,0" Visibility="Collapsed"/>
                                 </StackPanel>

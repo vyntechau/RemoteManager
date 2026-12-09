@@ -506,6 +506,19 @@ public class ProtocolInfoTests
         control.SendPaste();
         control.SendCtrlAltDel();
     }
+
+    [Fact]
+    public void RdpHostControl_CanBeInstantiatedOnStaThread_WithoutAxHostEventErrors()
+    {
+        StaTestHelper.Run(() =>
+        {
+            var control = new RdpHostControl();
+            Assert.True(control.IsToolbarVisible);
+            Assert.False(control.IsConnected);
+            control.FocusRdp();
+            control.Disconnect();
+        });
+    }
 }
 
 

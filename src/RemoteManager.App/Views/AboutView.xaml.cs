@@ -50,7 +50,7 @@ public partial class AboutView : UserControl
 
     private void OnOpenDocsClick(object sender, RoutedEventArgs e)
     {
-        OpenUrl("https://www.vyntech.com.au/documents");
+        OpenUrl("https://www.vyntech.com.au/documents/remote-manager/quickstart");
     }
 
     private void OnOpenGitHubClick(object sender, RoutedEventArgs e)

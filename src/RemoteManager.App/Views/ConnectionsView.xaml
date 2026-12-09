@@ -19,6 +19,10 @@
                     <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
                 </Trigger>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -84,6 +88,58 @@
             </Setter>
         </Style>
 
+        <!-- Shared Connection Context Menu (Cards & Table Rows) -->
+        <ContextMenu x:Key="ConnectionItemContextMenu" x:Shared="False">
+            <MenuItem Header="Connect (Embedded Tab)"
+                      Command="{Binding PlacementTarget.Tag.ConnectTabbedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Header="Connect (Fullscreen)"
+                      Command="{Binding PlacementTarget.Tag.ConnectFullscreenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Header="Connect (Native MSTSC / Window)"
+                      Command="{Binding PlacementTarget.Tag.ConnectExternalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator/>
+            <MenuItem Header="Ping / Test Port"
+                      Command="{Binding PlacementTarget.Tag.PingCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Header="Copy Address"
+                      Command="{Binding PlacementTarget.Tag.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator/>
+            <MenuItem Command="{Binding PlacementTarget.Tag.ToggleBookmarkCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem.Style>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Setter Property="Header" Value="Bookmark Server (Show on Top)"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding PlacementTarget.DataContext.IsBookmarked, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Value="True">
+                                <Setter Property="Header" Value="Remove Bookmark"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </MenuItem.Style>
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="Edit Connection"
+                      Command="{Binding PlacementTarget.Tag.EditConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Header="Duplicate Connection"
+                      Command="{Binding PlacementTarget.Tag.DuplicateConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator/>
+            <MenuItem Header="Export as RDP File..."
+                      Command="{Binding PlacementTarget.Tag.ExportConnectionToRdpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <MenuItem Header="Export Server (JSON)..."
+                      Command="{Binding PlacementTarget.Tag.ExportDataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+            <Separator/>
+            <MenuItem Header="Delete Connection"
+                      Command="{Binding PlacementTarget.Tag.DeleteConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+        </ContextMenu>
+
         <!-- Fluent Table Row Style -->
         <Style x:Key="FluentTableRowStyle" TargetType="ListViewItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -93,6 +149,8 @@
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
             <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            <Setter Property="ContextMenu" Value="{StaticResource ConnectionItemContextMenu}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListViewItem">
@@ -109,6 +167,75 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
                                 <Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Shared Fluent Select Box ToggleButton Style -->
+        <Style x:Key="DropdownToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="DropdownBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DropdownBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="DropdownBorder" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="DropdownBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="DropdownBorder" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact CheckBox Style (overrides WPF-UI's MinWidth=120 / Padding=11,5,11,6) -->
+        <Style x:Key="CompactCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="MinWidth" Value="20"/>
+            <Setter Property="MinHeight" Value="20"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Actions Dropdown Menu Item Button Style -->
+        <Style x:Key="DropdownActionItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -163,39 +290,9 @@
 
                 <!-- Modern Fluent UI Select Box Dropdown -->
                 <Grid VerticalAlignment="Center">
-                    <ToggleButton x:Name="FilterDropdownButton"
-                                  Height="34"
-                                  Padding="10,0"
-                                  Cursor="Hand">
+                    <ToggleButton x:Name="FilterDropdownButton">
                         <ToggleButton.Style>
-                            <Style TargetType="ToggleButton">
-                                <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
-                                <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}"/>
-                                <Setter Property="BorderThickness" Value="1"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ToggleButton">
-                                            <Border x:Name="DropdownBorder"
-                                                    Background="{TemplateBinding Background}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                    CornerRadius="6"
-                                                    Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="DropdownBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-                                                    <Setter TargetName="DropdownBorder" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="DropdownBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-                                                    <Setter TargetName="DropdownBorder" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource DropdownToggleStyle}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HasActiveFilter}" Value="True">
                                         <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
@@ -532,43 +629,184 @@
                     </StackPanel>
                 </WrapPanel>
 
-                <!-- Right: Action Buttons & View Mode Switcher -->
+                <!-- Right: Select All, Actions Dropdown Select Box & View Mode Switcher -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Import -->
-                    <ui:Button Command="{Binding ImportDataCommand}" Appearance="Secondary" Height="34" Margin="0,0,8,0"
-                            ToolTip="Import connections from JSON, CSV, or .rdp file" Cursor="Hand">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="14" Margin="0,0,6,0"/>
-                            <TextBlock Text="Import" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ui:Button>
+                    <!-- Select All Visible -->
+                    <CheckBox x:Name="SelectAllCheckBox"
+                              Style="{StaticResource CompactCheckBoxStyle}"
+                              Padding="6,0,0,0"
+                              IsChecked="{Binding IsAllVisibleSelected, Mode=TwoWay}"
+                              VerticalAlignment="Center" Margin="0,0,10,0" Cursor="Hand"
+                              ToolTip="Select or deselect all visible servers">
+                        <TextBlock Text="Select All" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"/>
+                    </CheckBox>
 
-                    <!-- Export -->
-                    <ui:Button Command="{Binding ExportDataCommand}" Appearance="Secondary" Height="34" Margin="0,0,8,0"
-                            ToolTip="Export connections, credentials, or CSV spreadsheet" Cursor="Hand">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14" Margin="0,0,6,0"/>
-                            <TextBlock Text="Export" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ui:Button>
+                    <!-- Actions Dropdown Select Box -->
+                    <Grid VerticalAlignment="Center" Margin="0,0,10,0">
+                        <ToggleButton x:Name="ActionsDropdownButton">
+                            <ToggleButton.Style>
+                                <Style TargetType="ToggleButton" BasedOn="{StaticResource DropdownToggleStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <TextBlock Text="{Binding ActionsButtonText}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <ui:SymbolIcon Symbol="ChevronDown16" FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ToggleButton>
 
-                    <!-- Ping -->
-                    <ui:Button Command="{Binding PingAllCommand}" Appearance="Secondary" Height="34" Margin="0,0,8,0"
-                            ToolTip="Check network reachability for all visible servers" Cursor="Hand">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Pulse24" FontSize="14" Margin="0,0,6,0"/>
-                            <TextBlock Text="Ping" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ui:Button>
+                        <Popup x:Name="ActionsPopup"
+                               PlacementTarget="{Binding ElementName=ActionsDropdownButton}"
+                               IsOpen="{Binding IsChecked, ElementName=ActionsDropdownButton, Mode=TwoWay}"
+                               StaysOpen="False"
+                               Placement="Bottom"
+                               AllowsTransparency="True"
+                               PopupAnimation="Fade"
+                               VerticalOffset="4">
+                            <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="6"
+                                    Width="220"
+                                    Margin="0,0,12,12">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270" Color="Black" Opacity="0.45"/>
+                                </Border.Effect>
+                                <StackPanel>
+                                    <!-- Group Actions (visible when 1+ items checked) -->
+                                    <StackPanel x:Name="GroupActionsPanel"
+                                                Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="GROUP ACTIONS" FontSize="10" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="10,4,10,4"/>
 
-                    <!-- Quick Connect Toggle -->
-                    <ui:Button Command="{Binding ToggleQuickConnectCommand}" Appearance="Secondary" Height="34" Margin="0,0,12,0"
-                            ToolTip="Toggle inline Quick Connect bar" Cursor="Hand">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,6,0"/>
-                            <TextBlock Text="Quick Connect" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </ui:Button>
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding ConnectSelectedCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Connect to all selected servers">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Play24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Connect Selected" FontSize="12.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding PingSelectedCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Ping all selected servers">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Pulse24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Ping Selected" FontSize="12.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding BookmarkSelectedCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Bookmark or unbookmark selected servers">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Star24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Toggle Bookmark" FontSize="12.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding ExportSelectedCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Export selected servers">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Export Selected..." FontSize="12.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding DeleteSelectedCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Delete all selected servers (asks confirmation)">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Delete24" FontSize="14" Foreground="#EF4444" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Delete Selected" FontSize="12.5" Foreground="#EF4444" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Style="{StaticResource DropdownActionItemStyle}"
+                                                Command="{Binding ClearSelectionCommand}"
+                                                Click="OnActionDropdownItemClick"
+                                                ToolTip="Clear current selection">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Clear Selection" FontSize="12.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Rectangle Height="1" Fill="{DynamicResource ControlElevationBorderBrush}" Margin="6,4"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="PAGE ACTIONS" FontSize="10" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="10,4,10,4"/>
+
+                                    <Button Style="{StaticResource DropdownActionItemStyle}"
+                                            Command="{Binding ImportDataCommand}"
+                                            Click="OnActionDropdownItemClick"
+                                            ToolTip="Import connections from JSON, CSV, or .rdp file">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Import" FontSize="12.5" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Style="{StaticResource DropdownActionItemStyle}"
+                                            Command="{Binding ExportDataCommand}"
+                                            Click="OnActionDropdownItemClick"
+                                            ToolTip="Export connections, credentials, or CSV spreadsheet">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Export" FontSize="12.5" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Style="{StaticResource DropdownActionItemStyle}"
+                                            Command="{Binding PingAllCommand}"
+                                            Click="OnActionDropdownItemClick"
+                                            ToolTip="Check network reachability for all visible servers">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Pulse24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Ping" FontSize="12.5" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Style="{StaticResource DropdownActionItemStyle}"
+                                            Command="{Binding ToggleQuickConnectCommand}"
+                                            Click="OnActionDropdownItemClick"
+                                            ToolTip="Toggle inline Quick Connect bar">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Quick Connect" FontSize="12.5" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
 
                     <!-- View Switcher (Grid vs Table) -->
                     <Border Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -701,65 +939,13 @@
                         <DataTemplate>
                             <Border Width="315" Margin="0,0,14,14" Style="{StaticResource ConnectionCardBorderStyle}"
                                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    ContextMenu="{StaticResource ConnectionItemContextMenu}"
                                     Cursor="Hand" ToolTip="Double-click to connect • Right-click for options">
                                 <Border.InputBindings>
                                     <MouseBinding MouseAction="LeftDoubleClick"
                                                   Command="{Binding DataContext.ConnectCardCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   CommandParameter="{Binding}"/>
                                 </Border.InputBindings>
-
-                                <Border.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem Header="Connect (Embedded Tab)"
-                                                  Command="{Binding PlacementTarget.Tag.ConnectTabbedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="Connect (Fullscreen)"
-                                                  Command="{Binding PlacementTarget.Tag.ConnectFullscreenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="Connect (Native MSTSC / Window)"
-                                                  Command="{Binding PlacementTarget.Tag.ConnectExternalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <Separator/>
-                                        <MenuItem Header="Ping / Test Port"
-                                                  Command="{Binding PlacementTarget.Tag.PingCardCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="Copy Address"
-                                                  Command="{Binding PlacementTarget.Tag.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <Separator/>
-                                        <MenuItem Command="{Binding PlacementTarget.Tag.ToggleBookmarkCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
-                                            <MenuItem.Style>
-                                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                                    <Setter Property="Header" Value="Bookmark Server (Show on Top)"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding PlacementTarget.DataContext.IsBookmarked, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Value="True">
-                                                            <Setter Property="Header" Value="Remove Bookmark"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </MenuItem.Style>
-                                        </MenuItem>
-                                        <Separator/>
-                                        <MenuItem Header="Edit Connection"
-                                                  Command="{Binding PlacementTarget.Tag.EditConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="Duplicate Connection"
-                                                  Command="{Binding PlacementTarget.Tag.DuplicateConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <Separator/>
-                                        <MenuItem Header="Export as RDP File..."
-                                                  Command="{Binding PlacementTarget.Tag.ExportConnectionToRdpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="Export Server (JSON)..."
-                                                  Command="{Binding PlacementTarget.Tag.ExportDataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <Separator/>
-                                        <MenuItem Header="Delete Connection"
-                                                  Command="{Binding PlacementTarget.Tag.DeleteConnectionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    </ContextMenu>
-                                </Border.ContextMenu>
 
                                 <Grid Margin="16,14">
                                     <Grid.RowDefinitions>
@@ -777,25 +963,33 @@
                                     <Grid Grid.Row="0" Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
+                                        <!-- Selection Checkbox -->
+                                        <CheckBox Grid.Column="0"
+                                                  Style="{StaticResource CompactCheckBoxStyle}"
+                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  Margin="0,0,8,0" VerticalAlignment="Center" Cursor="Hand"
+                                                  ToolTip="Select connection for group actions"/>
+
                                         <!-- Protocol Badge -->
-                                        <Border Grid.Column="0" CornerRadius="4" Padding="8,3" Background="{Binding ProtocolBadgeColor}">
+                                        <Border Grid.Column="1" CornerRadius="4" Padding="8,3" Background="{Binding ProtocolBadgeColor}">
                                             <TextBlock Text="{Binding Protocol}" FontSize="10" FontWeight="Bold" Foreground="White"/>
                                         </Border>
 
                                         <!-- Live Ping Status Pill -->
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                                             <Ellipse Width="7" Height="7" Fill="{Binding PingStatusColor}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                             <TextBlock Text="{Binding PingStatusText}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        VerticalAlignment="Center"/>
                                         </StackPanel>
 
                                         <!-- Bookmark Star Button (Empty star vs Golden star) -->
-                                        <Button Grid.Column="2" Width="26" Height="26" Padding="0" Background="Transparent"
+                                        <Button Grid.Column="3" Width="26" Height="26" Padding="0" Background="Transparent"
                                                 BorderThickness="0" Cursor="Hand" Margin="0,0,4,0" ToolTip="{Binding BookmarkTooltip}"
                                                 Command="{Binding DataContext.ToggleBookmarkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
@@ -817,7 +1011,7 @@
                                         </Button>
 
                                         <!-- Options Menu Trigger -->
-                                        <Button Grid.Column="3" Content="•••" Width="26" Height="26" Padding="0" Background="Transparent"
+                                        <Button Grid.Column="4" Content="•••" Width="26" Height="26" Padding="0" Background="Transparent"
                                                 BorderThickness="0" Cursor="Hand" ToolTip="More Options"
                                                 Click="OnCardMenuClick"/>
                                     </Grid>
@@ -860,6 +1054,8 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="6"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="6"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
                                         <!-- Connect Button -->
@@ -881,6 +1077,14 @@
                                                 CommandParameter="{Binding}">
                                             <ui:SymbolIcon Symbol="Edit24" FontSize="13"/>
                                         </Button>
+
+                                        <!-- Delete Button -->
+                                        <ui:Button Grid.Column="6" Width="30" Height="30" Padding="0" Cursor="Hand"
+                                                   Appearance="Secondary" ToolTip="Delete connection"
+                                                   Command="{Binding DataContext.DeleteConnectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:SymbolIcon Symbol="Delete24" FontSize="13"/>
+                                        </ui:Button>
                                     </Grid>
                                 </Grid>
                             </Border>
@@ -904,6 +1108,24 @@
                           GridViewColumnHeader.Click="OnColumnHeaderClick">
                     <ListView.View>
                         <GridView ColumnHeaderContainerStyle="{StaticResource FluentColumnHeaderStyle}">
+                            <!-- Selection Checkbox Column -->
+                            <GridViewColumn Width="52">
+                                <GridViewColumn.Header>
+                                    <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                                              IsChecked="{Binding DataContext.IsAllVisibleSelected, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"
+                                              Tag="Selection" ToolTip="Select / Deselect all visible connections"/>
+                                </GridViewColumn.Header>
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Style="{StaticResource CompactCheckBoxStyle}"
+                                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"
+                                                  ToolTip="Select connection for group actions"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+
                             <!-- Bookmark Column -->
                             <GridViewColumn Width="56">
                                 <GridViewColumn.Header>
@@ -1062,7 +1284,7 @@
                             </GridViewColumn>
 
                             <!-- Actions Column (Fluent UI Buttons) -->
-                            <GridViewColumn Header="Actions" Width="190">
+                            <GridViewColumn Header="Actions" Width="224">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -1079,11 +1301,17 @@
                                                        CommandParameter="{Binding}">
                                                 <ui:SymbolIcon Symbol="Pulse24" FontSize="13"/>
                                             </ui:Button>
-                                            <ui:Button Appearance="Secondary" Height="28" Width="30" Padding="0" Cursor="Hand"
+                                            <ui:Button Appearance="Secondary" Height="28" Width="30" Padding="0" Margin="0,0,4,0" Cursor="Hand"
                                                        ToolTip="Edit Connection"
                                                        Command="{Binding DataContext.EditConnectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                        CommandParameter="{Binding}">
                                                 <ui:SymbolIcon Symbol="Edit24" FontSize="13"/>
+                                            </ui:Button>
+                                            <ui:Button Appearance="Secondary" Height="28" Width="30" Padding="0" Cursor="Hand"
+                                                       ToolTip="Delete Connection"
+                                                       Command="{Binding DataContext.DeleteConnectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}">
+                                                <ui:SymbolIcon Symbol="Delete24" FontSize="13"/>
                                             </ui:Button>
                                         </StackPanel>
                                     </DataTemplate>

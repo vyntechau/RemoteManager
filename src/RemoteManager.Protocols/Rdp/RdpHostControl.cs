@@ -171,12 +171,13 @@ public class RdpHostControl : ContentControl, IRdpHostControl
         _rdpClient = new RdpAxClient();
         _host.Child = _rdpClient;
 
-        // Auto-transfer Win32 focus to the native RDP ActiveX control whenever the control is clicked or focused
+        // Auto-transfer Win32 focus to the native RDP ActiveX control whenever the control is clicked or focused.
+        // Note: Do not subscribe to AxHost standard Control events like Click/MouseDown/DragEnter/DragDrop,
+        // because AxHost explicitly throws NotSupportedException for those event adders.
         _host.GotFocus += (s, e) => FocusRdp();
         _host.MouseDown += (s, e) => FocusRdp();
         _host.PreviewMouseDown += (s, e) => FocusRdp();
         _rdpClient.GotFocus += (s, e) => FocusRdp();
-        _rdpClient.Click += (s, e) => FocusRdp();
         _rdpClient.HandleCreated += (s, e) => FocusRdp();
         Loaded += (s, e) => FocusRdp();
         GotFocus += (s, e) => FocusRdp();
@@ -211,29 +212,6 @@ public class RdpHostControl : ContentControl, IRdpHostControl
                     LogEngine.Instance.Info("Protocol.RDP", $"Files placed on clipboard via drag-and-drop ({files.Length} items). Ready to paste into remote session.");
                     FocusRdp();
                     e.Handled = true;
-                }
-            }
-        };
-
-        _rdpClient.AllowDrop = true;
-        _rdpClient.DragEnter += (s, e) =>
-        {
-            if (e.Data != null && e.Data.GetDataPresent(System.Windows.Forms.DataFormats.FileDrop))
-            {
-                e.Effect = System.Windows.Forms.DragDropEffects.Copy;
-            }
-        };
-        _rdpClient.DragDrop += (s, e) =>
-        {
-            if (e.Data != null && e.Data.GetDataPresent(System.Windows.Forms.DataFormats.FileDrop))
-            {
-                if (e.Data.GetData(System.Windows.Forms.DataFormats.FileDrop) is string[] files && files.Length > 0)
-                {
-                    var fileDropList = new System.Collections.Specialized.StringCollection();
-                    fileDropList.AddRange(files);
-                    System.Windows.Clipboard.SetFileDropList(fileDropList);
-                    LogEngine.Instance.Info("Protocol.RDP", $"Files placed on clipboard via WinForms drag-drop ({files.Length} items). Ready to paste into remote session.");
-                    FocusRdp();
                 }
             }
         };

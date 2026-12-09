@@ -787,8 +787,8 @@ public class ComprehensiveCoverageTests
     #region 8. MainViewModel Coverage Tests
     private class FakeUpdateServiceMock : IUpdateService
     {
-        public string CurrentVersion => "1.2.0";
-        public UpdateCheckResult CheckResult { get; set; } = UpdateCheckResult.UpToDate("1.2.0");
+        public string CurrentVersion => "1.3.1";
+        public UpdateCheckResult CheckResult { get; set; } = UpdateCheckResult.UpToDate("1.3.1");
         public bool LaunchInstallerResult { get; set; } = true;
         public bool VerifyChecksumResult { get; set; } = true;
 
@@ -832,7 +832,7 @@ public class ComprehensiveCoverageTests
         // Properties
         Assert.NotNull(mainVM.UpdateService);
         Assert.NotNull(mainVM.ExportImportService);
-        Assert.Equal("1.2.0", mainVM.CurrentAppVersion);
+        Assert.Equal("1.3.1", mainVM.CurrentAppVersion);
         mainVM.RequestNavigateToAbout = () => { };
         mainVM.RequestNavigateToAbout.Invoke();
 
@@ -905,7 +905,7 @@ public class ComprehensiveCoverageTests
         await mainVM.DownloadAndInstallUpdateAsync();
 
         // 2. MsiAsset is null (calls OpenReleasePage)
-        mainVM.LatestRelease = new UpdateReleaseInfo { TagName = "v1.3.0", Version = "1.3.0", HtmlUrl = "https://github.com/vyntechau/RemoteManager" };
+        mainVM.LatestRelease = new UpdateReleaseInfo { TagName = "v1.3.1", Version = "1.3.1", HtmlUrl = "https://github.com/vyntechau/RemoteManager" };
         var prevLauncher = MainViewModel.ProcessLauncher;
         try
         {
@@ -915,8 +915,8 @@ public class ComprehensiveCoverageTests
             // 3. MsiAsset present with ChecksumsAsset passing verification
             var releaseWithMsi = new UpdateReleaseInfo
             {
-                TagName = "v1.3.0",
-                Version = "1.3.0",
+                TagName = "v1.3.1",
+                Version = "1.3.1",
                 Assets = [
                     new UpdateAssetInfo { Name = "RemoteManager.msi", DownloadUrl = "https://github.com/download/msi" },
                     new UpdateAssetInfo { Name = "checksums.txt", DownloadUrl = "https://github.com/download/checksums" },
@@ -964,7 +964,7 @@ public class ComprehensiveCoverageTests
 
     private class ThrowingUpdateService : IUpdateService
     {
-        public string CurrentVersion => "1.2.0";
+        public string CurrentVersion => "1.3.1";
         public Task<UpdateCheckResult> CheckForUpdatesAsync(bool includePrereleases = false, CancellationToken cancellationToken = default)
             => throw new HttpRequestException("Simulated connection timeout");
         public Task<string> DownloadAssetAsync(UpdateAssetInfo asset, string destinationDirectory, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
@@ -976,9 +976,9 @@ public class ComprehensiveCoverageTests
 
     private class ThrowingDownloadService : IUpdateService
     {
-        public string CurrentVersion => "1.2.0";
+        public string CurrentVersion => "1.3.1";
         public Task<UpdateCheckResult> CheckForUpdatesAsync(bool includePrereleases = false, CancellationToken cancellationToken = default)
-            => Task.FromResult(UpdateCheckResult.UpToDate("1.2.0"));
+            => Task.FromResult(UpdateCheckResult.UpToDate("1.3.1"));
         public Task<string> DownloadAssetAsync(UpdateAssetInfo asset, string destinationDirectory, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
             => throw new HttpRequestException("Simulated download failure");
         public Task<bool> VerifyChecksumAsync(string localFilePath, string checksumsUrl, CancellationToken cancellationToken = default)
@@ -1130,8 +1130,8 @@ public class ComprehensiveCoverageTests
         // 4. Progress reporting in DownloadAndInstallUpdateAsync
         var releaseWithMsi = new UpdateReleaseInfo
         {
-            TagName = "v1.3.0",
-            Version = "1.3.0",
+            TagName = "v1.3.1",
+            Version = "1.3.1",
             Assets = [
                 new UpdateAssetInfo { Name = "RemoteManager.msi", DownloadUrl = "https://github.com/download/msi" },
                 new UpdateAssetInfo { Name = "checksums.txt", DownloadUrl = "https://github.com/download/checksums" }

@@ -283,7 +283,29 @@ public partial class MainViewModel : ObservableObject
         LogEngine.Instance.Info("UI", $"Toggled bookmark for '{connection.DisplayName}' (Bookmarked: {connection.IsBookmarked})");
 
         await _databaseService.SaveConnectionAsync(connection);
+        await ReapplyConnectionOrderingAsync();
+    }
 
+    public async Task SetBookmarkForConnectionsAsync(IEnumerable<ConnectionItem> connections, bool isBookmarked)
+    {
+        var items = connections?.Where(c => c != null).ToList() ?? [];
+        if (items.Count == 0) return;
+
+        foreach (var connection in items)
+        {
+            if (connection.IsBookmarked != isBookmarked)
+            {
+                connection.IsBookmarked = isBookmarked;
+                await _databaseService.SaveConnectionAsync(connection);
+            }
+        }
+
+        LogEngine.Instance.Info("UI", $"Updated bookmark={isBookmarked} for {items.Count} selected connections.");
+        await ReapplyConnectionOrderingAsync();
+    }
+
+    private async Task ReapplyConnectionOrderingAsync()
+    {
         // Re-order collection: bookmarked items first, then by SortOrder, then DisplayName
         var sorted = Connections.OrderByDescending(c => c.IsBookmarked)
                                 .ThenBy(c => c.SortOrder)
@@ -797,6 +819,49 @@ public partial class MainViewModel : ObservableObject
             await _databaseService.DeleteConnectionAsync(connection.Id);
             await LoadDataAsync();
         }
+    }
+
+    public async Task DeleteConnectionsAsync(IReadOnlyList<ConnectionItem> connections)
+    {
+        if (connections == null || connections.Count == 0)
+        {
+            return;
+        }
+
+        if (connections.Count == 1)
+        {
+            await DeleteConnectionAsync(connections[0]);
+            return;
+        }
+
+        var message = $"Are you sure you want to delete {connections.Count} selected connections? This action cannot be undone.";
+        bool confirm;
+        if (RequestConfirmationAsync != null)
+        {
+            confirm = await RequestConfirmationAsync.Invoke("Delete Selected Connections", message);
+        }
+        else if (RequestConfirmWithNameAsync != null)
+        {
+            confirm = await RequestConfirmWithNameAsync.Invoke(
+                "Delete Selected Connections",
+                $"This action cannot be undone. Type DELETE to remove {connections.Count} selected connections.",
+                "DELETE",
+                "Delete");
+        }
+        else
+        {
+            confirm = RequestConfirmation?.Invoke("Delete Selected Connections", message) ?? true;
+        }
+
+        if (!confirm) return;
+
+        foreach (var connection in connections)
+        {
+            await _databaseService.DeleteConnectionAsync(connection.Id);
+        }
+
+        LogEngine.Instance.Info("UI", $"Deleted {connections.Count} selected connections.");
+        await LoadDataAsync();
     }
 
     [RelayCommand]
